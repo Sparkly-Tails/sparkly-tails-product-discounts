@@ -45,7 +45,10 @@ function renderForm(overrides: Partial<Parameters<typeof TierDiscountForm>[0]> =
 // Shopify's save bar, as the page sees it: shown or hidden by id. `barShown()` says which it is now.
 const BAR_ID = 'discount-save-bar'
 let barShown = false
+const scrollIntoView = vi.fn()
 beforeEach(() => {
+  scrollIntoView.mockClear()
+  window.HTMLElement.prototype.scrollIntoView = scrollIntoView
   vi.useFakeTimers({ now: NOW * 1000 })
   barShown = false
   push.mockClear()
@@ -320,5 +323,26 @@ describe('TierDiscountForm: saving', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Shopify allows only 25 active discounts.')
     expect(nameField()).toHaveValue('Black Friday')
     expect(screen.getByLabelText('Tier 1 percent off')).toHaveValue(12)
+  })
+
+  // React resets a form once its action has run: without a guard the fields go back to how the page
+  // opened, so a second Save sent a flash sale as a regular discount with no end.
+  it('keeps the flash sale ticked after a refused save, so saving again still sends it', async () => {
+    const saveAction = vi.fn<(state: unknown, formData: FormData) => Promise<{ error: string }>>(async () => ({ error: 'Shop must be on a Shopify Plus plan.' }))
+    renderForm({ saveAction })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Run as a flash sale' }))
+    fireEvent.change(screen.getByLabelText('Starts (UTC)'), { target: { value: '2030-01-01T09:00' } })
+    fireEvent.change(screen.getByLabelText('Ends (UTC)'), { target: { value: '2030-01-02T09:00' } })
+    await act(async () => { fireEvent.submit(theForm()) })
+    expect(screen.getByRole('checkbox', { name: 'Run as a flash sale' })).toBeChecked()
+    await act(async () => { fireEvent.submit(theForm()) })
+    expect(saveAction.mock.calls[1][1].get('flashEnabled')).toBe('on')
+  })
+
+  it('brings the reason for a refused save into view', async () => {
+    renderForm({ saveAction: vi.fn(async () => ({ error: 'Shopify refused the discount.' })) })
+    await act(async () => { fireEvent.submit(theForm()) })
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('alert'))
   })
 })

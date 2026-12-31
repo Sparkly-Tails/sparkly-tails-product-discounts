@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useActionState, useRef, useState } from 'react'
+import { Fragment, useActionState, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import DetailsCard from '@/form/components/DetailsCard'
 import FlashCard from '@/form/components/FlashCard'
@@ -11,6 +11,7 @@ import SaveMessage from '@/form/components/SaveMessage'
 import ProductsCard from '@/form/components/ProductsCard'
 import TiersCard, { type TiersInitial } from '@/form/components/TiersCard'
 import WidgetPreview from '@/form/preview/components/WidgetPreview'
+import { stopFormReset } from '@/form/stopFormReset'
 import { buildComparable, buildPreviewFlash, buildPreviewProducts, canSaveValues, isFormDirty, isTitleEdited, pickBasePrice, pickTitleAfterNameChange, type FormValues } from '@/form/formValues'
 import { pricesUniform } from '@/lib/pricesUniform'
 import { buildDesignPaint, type DesignSettings } from '@/settings/design'
@@ -55,6 +56,14 @@ export default function TierDiscountForm({
   const formRef = useRef<HTMLFormElement>(null)
   const router = useRouter()
   const canSave = canSaveValues({ values })
+
+  // React resets a form after its action runs, which would put a refused save's fields back to how the page opened.
+  // It mutes its own event handlers while doing that (no onReset), so the listener is on the element itself.
+  useEffect(() => {
+    const listening = new AbortController()
+    stopFormReset({ form: formRef.current as HTMLFormElement, signal: listening.signal })
+    return () => listening.abort()
+  }, [])
 
   function resetValues() {
     setValues(initial)
