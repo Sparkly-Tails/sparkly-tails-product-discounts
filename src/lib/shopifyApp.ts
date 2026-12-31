@@ -1,8 +1,8 @@
 import '@shopify/shopify-api/adapters/node'
 import { ApiVersion, shopifyApi } from '@shopify/shopify-api'
 import { PrismaSessionStorage } from '@shopify/shopify-app-session-storage-prisma'
-import type { PrismaClient } from '@prisma/client'
 import { getDb } from '@/lib/db'
+import { RetryingSessionStorage } from '@/lib/retryingSessionStorage'
 
 function createShopify() {
   return shopifyApi({
@@ -16,13 +16,17 @@ function createShopify() {
 }
 
 let shopifyInstance: ReturnType<typeof createShopify> | undefined
-let storageInstance: PrismaSessionStorage<PrismaClient> | undefined
+let storageInstance: RetryingSessionStorage | undefined
 
 /** Lazy: the secret and key are read when first needed, not when the module loads (a build has none). */
 export function getShopify() {
   return (shopifyInstance ??= createShopify())
 }
 
-export function getSessionStorage(): PrismaSessionStorage<PrismaClient> {
-  return (storageInstance ??= new PrismaSessionStorage(getDb()))
+export function getSessionStorage(): RetryingSessionStorage {
+  return (storageInstance ??= new RetryingSessionStorage({
+    createStorage: () => new PrismaSessionStorage(getDb()),
+    probeTable: async () => getDb().session.count(),
+    report: (message) => console.error(message),
+  }))
 }
