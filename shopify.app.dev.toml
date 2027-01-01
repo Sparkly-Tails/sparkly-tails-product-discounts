@@ -1,4 +1,4 @@
-# Dev copy of the app: the "demo" app in the Dev Dashboard, paired with the dev
+# Dev copy of the app: the app in the Partner organization, paired with the dev
 # Vercel project (https://sparkly-tails-product-discounts-nyq.vercel.app, which
 # deploys the `dev` branch). This is NOT the production app; production is
 # shopify.app.toml.
@@ -16,13 +16,20 @@
 # Only public values live here. The dev app's client secret, the database URLs and
 # every token are environment variables on the dev Vercel project, never in git.
 
-client_id = "f707124c97ab92f1fc7dd99b1a01c8e1"
+client_id = "911c0843e531ca4fe31184d0c41b1ffc"
 name = "Smooth Discounts"
 application_url = "https://sparkly-tails-product-discounts-nyq.vercel.app"
 embedded = true
 
+# No read_all_orders: a Partner app needs Shopify's approval for it first, so only the last 60 days of
+# orders can be read.
 [access_scopes]
-scopes = "read_discounts,read_products,write_discounts,write_products,read_orders,read_all_orders,read_reports,write_pixels,read_customer_events"
+scopes = "read_discounts,read_products,write_discounts,write_products,read_orders,write_pixels,read_customer_events"
+
+# Servers the storefront code calls. The theme scripts only call the store itself; the metrics pixel
+# sends product views to this app.
+[network_access]
+allowed_sources = [ "https://sparkly-tails-product-discounts-nyq.vercel.app" ]
 
 [auth]
 redirect_urls = [ "https://sparkly-tails-product-discounts-nyq.vercel.app/api/auth" ]
