@@ -77,7 +77,9 @@ export const PRICING_STRATEGIES = [
     const totalPaid = state.anchorPrice + extraUnits * basePrice * (1 - state.percentOff / 100)
     return clamp(totalPaid, 0, basePrice * quantity) / quantity
   },
-  (basePrice, quantity, state) => basePrice * (1 - state.percentOff / 100),
+  // Shopify rounds a percentage discount on each unit (half a penny up), then multiplies by the quantity.
+  // Worked in whole pence and hundredths of a percent, so a half is never lost to floating point.
+  (basePrice, quantity, state) => Math.round(Math.round(basePrice * 100) * (10000 - Math.round(state.percentOff * 100)) / 10000) / 100,
 ]
 
 export function perUnitPrice(basePrice, quantity, state) {

@@ -33,6 +33,15 @@ declare module '*/chipScroll.js' {
   export function scrollActiveChipIntoView(input: { tiersEl: HTMLElement; tools: unknown }): void
 }
 
+declare module '*/tierMath.js' {
+  export function computeTierState(tiers: { minQty: number; percentOff: number; anchorPrice?: number }[], quantity: number): unknown
+  export function unitPriceAtTier(basePrice: number, tier: { minQty: number; percentOff: number }): number
+}
+
+declare module '*/progress.js' {
+  export const totalAtQuantity: (...input: [basePrice: number, quantity: number, state: unknown]) => number
+}
+
 // The bundle pop-up's modules. The tests pass plain objects, so the inputs are left open here.
 type PopupCall = (...input: any[]) => any // eslint-disable-line @typescript-eslint/no-explicit-any
 
