@@ -11,7 +11,7 @@ import { TIER_FUNCTION_HANDLE } from '@/lib/tierDiscount'
  */
 const stores: { shop: string; token: string }[] = JSON.parse(process.env.ISOLATION_STORES ?? '[]')
 const tokens = new Map(stores.map((store) => [store.shop, store.token]))
-const API_VERSION = '2025-10'
+const API_VERSION = '2026-10'
 const MARKER_KEY = 'isolation_marker'
 
 vi.mock('@/lib/shopify-client', () => ({
