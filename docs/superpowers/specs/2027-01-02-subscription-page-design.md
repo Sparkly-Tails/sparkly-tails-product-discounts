@@ -1,13 +1,13 @@
 # Subscription & Plans page: short design
 
-Date: 2027-01-02. Status: waiting for approval.
+Date: 2027-01-02. Status: approved by the owner on 2027-01-02.
 
 ## Why and what
 
 Smooth Discounts will be sold as a Free and a Paid plan. This milestone builds the page and the billing
 buttons. The next milestone limits features by plan.
 
-Design: Stitch screen "Subscription & Plans".
+Design: Stitch screen "Subscription & Plans" ([image](assets/subscription-page/subscription-design.png)).
 
 **Goals:** the page matches the design; every button works; it can be tested on a development store at no cost.
 
@@ -26,7 +26,7 @@ for the discount function.
 - Route `/subscription`, listed in the app menu after Settings, same width as the other pages, the app's own font.
 - Plans: Free $0; Paid $9.99 every 30 days or $99 a year, 7-day trial. Feature lists as in the design, POS included.
 - Annual is selected first for a free store; a paid store opens on its own cycle.
-- The footer shows the real app version.
+- The app's existing version label shows the real version under the page.
 
 | Store is on | Free card | Paid card, own cycle selected | Paid card, other cycle selected |
 |---|---|---|---|
@@ -58,6 +58,7 @@ sequenceDiagram
   has to be changed between testing and launch.
 - A refusal from Shopify is shown on the page in Shopify's words. The plan stays as it was.
 - A declined approval leaves the store on its previous plan.
+- On a store that is not a development store, a test subscription does not count.
 
 ## Calls made here, for you to check
 
@@ -66,6 +67,8 @@ sequenceDiagram
    Whether Shopify remembers past subscriptions after a reinstall is not verified.
 2. **Downgrading refunds the unused time** (`prorate: true`). The refund comes out of your Partner earnings.
 3. **Downgrading asks "are you sure" first.**
+4. **A monthly/annual switch applies at once** (added while planning). Shopify's default would delay
+   annual to monthly until the year ends. Applying it at once credits the unused time, from your earnings.
 
 ## To check in testing
 
