@@ -7,7 +7,7 @@ import PaidCard from '@/subscription/components/PaidCard'
 
 afterEach(cleanup)
 
-const QUESTION = 'Downgrade to Free? Paid billing stops and unused time is refunded.'
+const QUESTION = 'Downgrade to Free? Paid billing stops and unused time is credited.'
 
 function renderPaid({ currentCycle, trialDaysLeft }: { currentCycle: 'annual' | null; trialDaysLeft: number }) {
   return render(<PaidCard currentCycle={currentCycle} selectedCycle="annual" trialDaysLeft={trialDaysLeft} isBusy={false} onCycleChange={vi.fn()} onSubscribe={vi.fn()} />)
@@ -44,6 +44,14 @@ describe('PaidCard', () => {
     expect(screen.getByText('$99')).toBeInTheDocument()
     expect(screen.getByText('/ year')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start 3-day free trial' })).toBeEnabled()
+  })
+
+  it('puts a dot on the active plan only, as in the design', () => {
+    renderPaid({ currentCycle: null, trialDaysLeft: 3 })
+    expect(screen.getByText('3-day free trial').querySelector('[aria-hidden]')).toBeNull()
+    cleanup()
+    renderPaid({ currentCycle: 'annual', trialDaysLeft: 0 })
+    expect(screen.getByText('Active Plan').querySelector('[aria-hidden]')).not.toBeNull()
   })
 
   it('shows no trial once it is used up', () => {

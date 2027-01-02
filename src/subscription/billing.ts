@@ -14,16 +14,22 @@ interface SubscriptionNode {
   lineItems: { plan: { pricingDetails: { interval?: string } } }[]
 }
 
-interface BillingData {
-  shop: { plan: { partnerDevelopment: boolean } }
-  currentAppInstallation: { allSubscriptions: { nodes: SubscriptionNode[] } }
+interface PageInfo {
+  hasNextPage: boolean
+  endCursor: string | null
 }
 
-const BILLING_QUERY = `query SubscriptionBilling {
+interface BillingData {
+  shop: { plan: { partnerDevelopment: boolean } }
+  currentAppInstallation: { allSubscriptions: { nodes: SubscriptionNode[]; pageInfo: PageInfo } }
+}
+
+const BILLING_QUERY = `query SubscriptionBilling($after: String) {
   shop { plan { partnerDevelopment } }
   currentAppInstallation {
-    allSubscriptions(first: 50, reverse: true) {
+    allSubscriptions(first: 100, after: $after) {
       nodes { id status test createdAt lineItems { plan { pricingDetails { ... on AppRecurringPricing { interval } } } } }
+      pageInfo { hasNextPage endCursor }
     }
   }
 }`
@@ -44,9 +50,17 @@ const CANCEL_MUTATION = `mutation SubscriptionCancel($id: ID!) {
 const NO_ADDRESS = 'Shopify did not return an approval address.'
 
 export async function readBilling({ query }: { query: ShopQuery }): Promise<{ records: SubscriptionRecord[]; isTestStore: boolean }> {
-  const data = await query<BillingData>(BILLING_QUERY)
-  const isTestStore = data.shop.plan.partnerDevelopment
-  const { nodes } = data.currentAppInstallation.allSubscriptions
+  // Every click on a plan button leaves a record, approved or not, so the whole history is read: a short window
+  // would one day lose the approved one and hand out a second trial, or show a paying store as free.
+  const nodes: SubscriptionNode[] = []
+  let page: PageInfo = { hasNextPage: true, endCursor: null }
+  let isTestStore = false
+  while (page.hasNextPage) {
+    const data: BillingData = await query<BillingData>(BILLING_QUERY, { after: page.endCursor })
+    isTestStore = data.shop.plan.partnerDevelopment
+    nodes.push(...data.currentAppInstallation.allSubscriptions.nodes)
+    page = data.currentAppInstallation.allSubscriptions.pageInfo
+  }
   // A store that stopped being a development store keeps its test subscriptions: they were never paid for.
   const counted = isTestStore ? nodes : nodes.filter((node) => !node.test)
   const records = counted.map((node) => ({ id: node.id, status: node.status, createdAt: node.createdAt, interval: node.lineItems[0]?.plan.pricingDetails.interval ?? '' }))

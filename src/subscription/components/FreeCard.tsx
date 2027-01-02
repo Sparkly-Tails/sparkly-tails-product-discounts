@@ -14,7 +14,7 @@ const PILL_BY_PAID = ['Active Plan', null]
 function DowngradeQuestion({ isBusy, onConfirm, onKeep }: { isBusy: boolean; onConfirm: () => void; onKeep: () => void }) {
   return (
     <div className="mt-auto flex flex-col gap-form-sm">
-      <p className="text-form-body-md">Downgrade to Free? Paid billing stops and unused time is refunded.</p>
+      <p className="text-form-body-md">Downgrade to Free? Paid billing stops and unused time is credited.</p>
       <PlanButton label="Yes, downgrade" isOff={isBusy} onPress={onConfirm} />
       <button type="button" onClick={onKeep} className="text-form-label-md text-form-secondary hover:underline">Keep Paid</button>
     </div>

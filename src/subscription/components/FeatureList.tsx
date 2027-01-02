@@ -5,7 +5,7 @@ import type { PlanFeature } from '@/subscription/plans'
 function IncludedRow({ label }: { label: string }) {
   return (
     <li className="flex items-center gap-2.5 text-form-body-md text-form-on-surface">
-      <CheckCircleIcon className="text-[18px] text-green-600 flex-shrink-0" />
+      <CheckCircleIcon className="text-[18px] text-form-on-tertiary-fixed-variant flex-shrink-0" />
       <span>{label}</span>
     </li>
   )
@@ -24,7 +24,7 @@ function ExcludedRow({ label }: { label: string }) {
 
 export default function FeatureList({ features }: { features: PlanFeature[] }) {
   return (
-    <ul className="flex flex-col gap-2.5">
+    <ul className="flex flex-col flex-1 gap-2.5 py-form-md border-y border-form-outline-variant/60">
       {features.map(({ label, isIncluded }) => (isIncluded ? <IncludedRow key={label} label={label} /> : <ExcludedRow key={label} label={label} />))}
     </ul>
   )

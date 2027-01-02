@@ -8,8 +8,10 @@ function fakeQuery(data: unknown) {
 const REAL = { id: 'gid://shopify/AppSubscription/1', status: 'ACTIVE', test: false, createdAt: '2027-01-01T00:00:00Z', lineItems: [{ plan: { pricingDetails: { interval: 'ANNUAL' } } }] }
 const TEST_CHARGE = { ...REAL, id: 'gid://shopify/AppSubscription/2', test: true }
 
+const LAST_PAGE = { hasNextPage: false, endCursor: null }
+
 function billingData(partnerDevelopment: boolean) {
-  return { shop: { plan: { partnerDevelopment } }, currentAppInstallation: { allSubscriptions: { nodes: [TEST_CHARGE, REAL] } } }
+  return { shop: { plan: { partnerDevelopment } }, currentAppInstallation: { allSubscriptions: { nodes: [TEST_CHARGE, REAL], pageInfo: LAST_PAGE } } }
 }
 
 const CHARGE = { cycle: 'annual' as const, trialDays: 4, isTest: true, returnUrl: 'https://demo.myshopify.com/admin/apps/abc123/subscription' }
@@ -30,12 +32,13 @@ describe('readBilling', () => {
     expect(billing.records.map((record) => record.id)).toEqual([REAL.id])
   })
 
-  it('asks for the store kind and the newest subscriptions first', async () => {
-    const query = fakeQuery(billingData(true))
-    await readBilling({ query })
-    const [text] = query.mock.calls[0]
-    expect(text).toContain('partnerDevelopment')
-    expect(text).toContain('allSubscriptions(first: 50, reverse: true)')
+  it('reads every page, so an old approved subscription is never missed', async () => {
+    const first = { shop: { plan: { partnerDevelopment: false } }, currentAppInstallation: { allSubscriptions: { nodes: [{ ...REAL, id: 'declined', status: 'DECLINED' }], pageInfo: { hasNextPage: true, endCursor: 'page-2' } } } }
+    const query = vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(billingData(false))
+    const billing = await readBilling({ query: query as unknown as ShopQuery })
+    expect(billing.records.map((record) => record.id)).toEqual(['declined', REAL.id])
+    expect(query.mock.calls.map(([, variables]) => variables)).toEqual([{ after: null }, { after: 'page-2' }])
+    expect(query.mock.calls[0][0]).toContain('partnerDevelopment')
   })
 })
 
@@ -66,7 +69,7 @@ describe('createCharge', () => {
 })
 
 describe('cancelCharge', () => {
-  it('cancels with the unused time refunded', async () => {
+  it('cancels with the unused time credited', async () => {
     const query = fakeQuery({ appSubscriptionCancel: { userErrors: [] } })
     expect(await cancelCharge({ query, subscriptionId: REAL.id })).toEqual({ ok: true })
     const [text, variables] = query.mock.calls[0]

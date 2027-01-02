@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import SubscriptionPlans from '@/subscription/components/SubscriptionPlans'
 import type { CancelResult, ChargeResult } from '@/subscription/billing'
@@ -57,12 +57,29 @@ describe('SubscriptionPlans', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach Shopify. Try again.')
   })
 
-  it('asks for one charge when the button is clicked twice', () => {
-    const startAction = vi.fn(() => new Promise<ChargeResult>(() => {}))
+  it('asks for one charge when the button is clicked twice', async () => {
+    let answer = (_result: ChargeResult) => {}
+    const startAction = vi.fn(() => new Promise<ChargeResult>((resolve) => { answer = resolve }))
     renderPlans({ startAction })
     pressTrial()
     pressTrial()
     expect(startAction).toHaveBeenCalledTimes(1)
+    // React runs every pending action as one, so an action left unanswered would hold up the tests after this one.
+    await act(async () => answer(APPROVE))
+  })
+
+  it('turns the buttons back on if the window never leaves', async () => {
+    vi.useFakeTimers()
+    try {
+      const { openTop } = renderPlans()
+      await act(async () => pressTrial())
+      expect(openTop).toHaveBeenCalledTimes(1)
+      expect(screen.getByRole('button', { name: 'Start 7-day free trial' })).toBeDisabled()
+      await act(async () => vi.advanceTimersByTime(10_000))
+      expect(screen.getByRole('button', { name: 'Start 7-day free trial' })).toBeEnabled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('downgrades a paid store once it says yes', async () => {
