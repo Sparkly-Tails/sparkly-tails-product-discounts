@@ -11,7 +11,7 @@ vi.mock('@/actions/subscriptionActions', () => ({ startSubscriptionAction: vi.fn
 afterEach(cleanup)
 
 function answerShopify(nodes: unknown[]) {
-  vi.mocked(shopifyQuery).mockResolvedValue({ shop: { plan: { partnerDevelopment: true } }, currentAppInstallation: { allSubscriptions: { nodes } } } as never)
+  vi.mocked(shopifyQuery).mockResolvedValue({ shop: { plan: { partnerDevelopment: true } }, currentAppInstallation: { allSubscriptions: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } } } as never)
 }
 
 describe('Subscription page', () => {

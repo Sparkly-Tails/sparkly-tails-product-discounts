@@ -1,12 +1,14 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import type { CancelResult, ChargeResult } from '@/subscription/billing'
 import FreeCard from '@/subscription/components/FreeCard'
 import PaidCard from '@/subscription/components/PaidCard'
 import type { BillingCycle } from '@/subscription/plans'
 
 const UNREACHABLE = 'Could not reach Shopify. Try again.'
+// How long the buttons wait for the window to leave for Shopify before they work again.
+const LEAVE_WAIT_MS = 10_000
 
 // Why the last click did not go through: Shopify's own words, or that it could not be reached.
 function Refusal({ message }: { message: string | null }) {
@@ -28,6 +30,14 @@ export default function SubscriptionPlans({ currentCycle, trialDaysLeft, startAc
   const [isLeaving, setIsLeaving] = useState(false)
   const [isPending, startTransition] = useTransition()
   const isBusy = [isPending, isLeaving].includes(true)
+
+  // Coming back with the browser's Back button can bring this page up as it was left, and the move to Shopify can
+  // fail: either way the buttons must not stay off until a reload.
+  useEffect(() => {
+    if (!isLeaving) return
+    const timer = setTimeout(() => setIsLeaving(false), LEAVE_WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [isLeaving])
 
   function runAction(task: () => Promise<void>) {
     setMessage(null)

@@ -18,13 +18,20 @@ describe('FeatureList', () => {
   })
 })
 
+describe('FeatureList dividers', () => {
+  it('has a line above and below, and fills the card so the button sits at its foot', () => {
+    render(<FeatureList features={[{ label: 'Reporting', isIncluded: true }]} />)
+    expect(screen.getByRole('list')).toHaveClass('border-y', 'flex-1')
+  })
+})
+
 describe('CycleToggle', () => {
   it('marks the chosen cycle and reports the one clicked', () => {
     const onCycleChange = vi.fn()
     render(<CycleToggle cycle="annual" onCycleChange={onCycleChange} />)
-    expect(screen.getByRole('button', { name: 'Annual' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^Annual/ })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Monthly' })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByText('Save 17%')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Annual/ })).toHaveTextContent('Save 17%')
     fireEvent.click(screen.getByRole('button', { name: 'Monthly' }))
     expect(onCycleChange).toHaveBeenCalledWith('monthly')
   })

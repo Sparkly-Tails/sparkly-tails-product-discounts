@@ -15,7 +15,7 @@ function answerShopify(nodes: unknown[]) {
   vi.mocked(shopifyQuery).mockImplementation(async (text: string) => {
     if (text.includes('appSubscriptionCreate')) return { appSubscriptionCreate: { confirmationUrl: 'https://shopify.test/approve', userErrors: [] } } as never
     if (text.includes('appSubscriptionCancel')) return { appSubscriptionCancel: { userErrors: [] } } as never
-    return { shop: { plan: { partnerDevelopment: true } }, currentAppInstallation: { allSubscriptions: { nodes } } } as never
+    return { shop: { plan: { partnerDevelopment: true } }, currentAppInstallation: { allSubscriptions: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } } } as never
   })
 }
 
