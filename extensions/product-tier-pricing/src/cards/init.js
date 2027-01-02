@@ -98,15 +98,20 @@ export function watchPage({ win, scan, tools }) {
 export const CARD_TOOLS = {
   ...FIND_TOOLS, ...ENTRY_TOOLS, ...COMPONENT_TOOLS,
   parseCardIndex, parseText, parseComponentUrls, readContainerCurrency, currencyReaders: CURRENCY_READERS, loadComponent, loadComponentSet, isMarked, markCard,
-  readCardConfig, buildProductPath, readVariants, loadVariants, applyCard, startCard, scanCards, scheduleScan, watchPage, prepareCards, arrangeCards,
+  readCardConfig, buildProductPath, readVariants, loadVariants, applyCard, startCard, scanCards, scheduleScan, watchPage, prepareCards, arrangeCards, buildCardSetup,
 }
 
 /** The entries, settings and offer component the cards are painted with; null when the components are missing or the currency cannot be worked out. */
 export function arrangeCards({ win, config, components, tools }) {
   if (components === null) return null
   const shown = tools.showIndexInCurrency({ index: config.index, currency: components.currency || null, rateText: config.rateText, moneySample: config.moneySample, moneyFormat: config.moneyFormat, tools })
-  if (!shown.isUsable) return null
-  return { entries: tools.mapEntriesByHandle({ index: shown.index, tools }), context: { win, config: { ...config, moneyFormat: shown.moneyFormat }, products: new Map(), offer: components.cardOffer } }
+  return tools.buildCardSetup({ ...shown, win, config, offer: components.cardOffer, tools })
+}
+
+/** What the cards are painted with, from the index as shown to the customer; null when their currency cannot be worked out. */
+export function buildCardSetup({ win, config, isUsable, index, moneyFormat, offer, tools }) {
+  if (!isUsable) return null
+  return { entries: tools.mapEntriesByHandle({ index, tools }), context: { win, config: { ...config, moneyFormat }, products: new Map(), offer } }
 }
 
 /** Everything the cards need before one is touched: what to paint with and the components to paint it; null when there is nothing to do. */
