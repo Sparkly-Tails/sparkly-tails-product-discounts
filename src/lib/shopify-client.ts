@@ -2,7 +2,7 @@ import { getAccessToken } from '@/lib/getAccessToken'
 import { deleteShopSessions } from '@/lib/sessions'
 import { getRequestShop } from '@/lib/requestShop'
 
-const SHOPIFY_API_VERSION = '2025-10'
+const SHOPIFY_API_VERSION = '2026-10'
 
 function apiUrl(shop: string): string {
   return `https://${shop}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`
