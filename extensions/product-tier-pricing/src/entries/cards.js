@@ -4,7 +4,11 @@
 import { CARD_TOOLS, startCards } from '../cards/init.js'
 
 // A failure here must never reach the page: the cards simply keep their price.
-const start = () => startCards({ win: window, tools: CARD_TOOLS }).catch(() => {})
+function startSafely({ startPrices, win, tools }) {
+  startPrices({ win, tools }).catch(() => {})
+}
+
+const start = startSafely.bind(null, { startPrices: startCards, win: window, tools: CARD_TOOLS })
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', start)

@@ -50,6 +50,8 @@ describe('guidelines plugin', () => {
     valid: [
       'function computePrice() {}',
       'const isReady = () => true',
+      'function arrangeCards() {}',
+      'function slideChips() {}',
       'const buildCartChange = ({ items }) => items',
       'function Page() {}',
       'const LIMIT = () => 1',

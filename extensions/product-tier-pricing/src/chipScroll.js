@@ -7,9 +7,8 @@ const PRESSED_CHIP_SELECTOR = '.smooth-discounts__chip[aria-pressed="true"]'
 // Where the row should be scrolled so the box is fully in view: where it is now when the box already is, the start of the box
 // when it is cut at the left (or is wider than the row), or just far enough to show its right edge.
 export function computeScrollLeft({ chipLeft, chipWidth, viewLeft, viewWidth }) {
-  const chipRight = chipLeft + chipWidth
   if (chipLeft < viewLeft || chipWidth > viewWidth) return chipLeft
-  return chipRight > viewLeft + viewWidth ? chipRight - viewWidth : viewLeft
+  return Math.max(viewLeft, chipLeft + chipWidth - viewWidth)
 }
 
 // The box of the current quantity, or null when the row has none.
